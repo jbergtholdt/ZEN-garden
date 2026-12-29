@@ -68,7 +68,7 @@ def test_a_change_to_a_set_applies_to_its_elements_except_the_excluded(schema):
             "set_carriers": {"price_import": {"default_op": 2, "exclude": ["heat"]}},
             "set_technologies": {"lifetime": {"default_op": 3}},
         }
-    ).scenario_dict
+    ).scenario
 
     assert scenario.get_default("natural_gas", "price_import") == ("attributes", 2)
     assert scenario.get_default("heat", "price_import") == ("attributes", 1)

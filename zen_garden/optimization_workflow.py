@@ -31,11 +31,11 @@ logger = logging.getLogger(__name__)
 class OptimizationWorkflow:
     """Class defining the optimization model.
 
-    The constructor only stores its inputs. The workflow then runs in explicit
-    stages: :meth:`load_data` wires the services and loads all input data,
+    The constructor only stores its inputs. :meth:`run` then runs three stages:
+    :meth:`load_input_data` wires the services and loads all input data,
     :meth:`aggregate_time_series` builds the time-step registry and conducts the
-    time series aggregation, and :meth:`run_steps` builds and solves the
-    optimization problem.
+    time series aggregation, and :meth:`run_optimization_steps` builds and solves
+    the optimization problem.
     """
 
     optimization_model: OptimizationModel
@@ -47,9 +47,8 @@ class OptimizationWorkflow:
     def __init__(self, model_schema: ModelSchema):
         """Store the inputs for the optimization of the energy system.
 
-        The constructor only records its arguments. Call :meth:`load_data` and
-        :meth:`aggregate_time_series` (in that order) to build the services and
-        load the input data before running :meth:`run_steps`.
+        The constructor only records its arguments. Call :meth:`run` to load the
+        input data and to build and solve the model.
 
         Args:
             model_schema (ModelSchema): Schema of the scenario, created with
@@ -60,17 +59,33 @@ class OptimizationWorkflow:
         self.model_schema = model_schema
         self.service_container = ServiceContainer("service_container")
 
-    def load_data(self) -> None:
-        """Load all input data for the optimization.
+    def run(self, scenario: str, model_name: str, no_solve: bool = False) -> None:
+        """Load the input data, aggregate the time series and solve the model.
 
-        Runs in three steps: :meth:`_build_services` wires the service graph,
-        :meth:`_validate_dataset` checks the dataset's folder structure, and
-        :meth:`_load_input_data` loads the data of all elements. Must be called
-        before :meth:`aggregate_time_series` and :meth:`run_steps`.
+        Args:
+            scenario: The name of the scenario.
+            model_name: The name of the optimization model.
+            no_solve: If ``True``, the model is built but not solved.
         """
+        self.load_input_data()
+        self.aggregate_time_series()
+        self.run_optimization_steps(scenario, model_name, no_solve)
+
+    def load_input_data(self) -> None:
+        """Check the dataset, load the data of all elements and check their units."""
         self._build_services()
-        self._validate_dataset()
-        self._load_input_data()
+        self.input_data_checks.check_primary_folder_structure()
+
+        # Injected services: network_topology, unit_converter, input_data_checks;
+        # explicit arguments: none.
+        self.loaded_input_data = self.service_container.build(InputDataLoader).load(
+            self.model_schema
+        )
+
+        # conduct consistency checks of input units
+        self.unit_converter.consistency_checks_input_units(
+            self.config, self.loaded_input_data
+        )
 
     def _build_services(self) -> None:
         """Wire the service graph the rest of the workflow depends on.
@@ -109,23 +124,6 @@ class OptimizationWorkflow:
         # unit_converter; explicit arguments: none. Register as network_topology.
         self.service_container.build_and_register("network_topology", NetworkTopology)
 
-    def _validate_dataset(self) -> None:
-        """Validate the dataset's folder and file structure."""
-        self.input_data_checks.check_primary_folder_structure()
-
-    def _load_input_data(self) -> None:
-        """Load the input data of all elements and validate their units."""
-        # Injected services: network_topology, unit_converter, input_data_checks;
-        # explicit arguments: none.
-        self.loaded_input_data = self.service_container.build(InputDataLoader).load(
-            self.model_schema
-        )
-
-        # conduct consistency checks of input units
-        self.unit_converter.consistency_checks_input_units(
-            self.config, self.loaded_input_data
-        )
-
     @workflow_step(
         order=7,
         phase="Load data",
@@ -135,7 +133,7 @@ class OptimizationWorkflow:
     def aggregate_time_series(self) -> None:
         """Build the time-step registry and conduct the time series aggregation.
 
-        Requires :meth:`load_data` to have been called first.
+        Requires :meth:`load_input_data` to have been called first.
         """
         # The time-step registry is owned by this phase: it is created here and
         # then populated by TimeSeriesAggregation.
@@ -176,7 +174,7 @@ class OptimizationWorkflow:
         label="Compute rolling-horizon steps",
         loop="scenario",
     )
-    def run_steps(
+    def run_optimization_steps(
         self,
         scenario: str,
         model_name: str,

@@ -151,7 +151,7 @@ class OptimizationStep:
         scenario_name, subfolder, param_map = StringUtils.generate_folder_path(
             config=self.model_schema.config,
             scenario=scenario,
-            scenario_dict=self.model_schema.scenario_dict,
+            scenario_dict=self.model_schema.scenario,
             steps_horizon=steps_horizon_keys,
             step=step,
         )

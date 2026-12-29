@@ -24,7 +24,7 @@ def data() -> LoadedInputData:
         FIXTURES / "config.yaml", dataset_path=FIXTURES / "test_7a"
     )
     workflow = OptimizationWorkflow(ModelSchema(config).create_for_scenario({}))
-    workflow.load_data()
+    workflow.load_input_data()
     return workflow.loaded_input_data
 
 

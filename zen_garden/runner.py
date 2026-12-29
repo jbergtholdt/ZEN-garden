@@ -106,13 +106,11 @@ def run(
     optimization_workflow = None
     for scenario, scenario_dict in scenarios:
         # FORMULATE THE OPTIMIZATION PROBLEM
-        # apply the scenario and read input data
+        # apply the scenario, read the input data, build and solve the model
         optimization_workflow = OptimizationWorkflow(
             model_schema.create_for_scenario(scenario_dict)
         )
-        optimization_workflow.load_data()
-        optimization_workflow.aggregate_time_series()
-        optimization_workflow.run_steps(scenario, model_name, no_solve)
+        optimization_workflow.run(scenario, model_name, no_solve)
 
     logger.info("\n--- Optimization finished ---")
     return optimization_workflow

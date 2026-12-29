@@ -68,7 +68,7 @@ class InputDataLoader:
         """
         data = LoadedInputData()
         loaders = self._add_elements(model_schema, data)
-        model_schema.scenario_dict.check_if_all_elements_in_model(data)
+        model_schema.scenario.check_if_all_elements_in_model(data)
         self._load_parameters(model_schema, data, loaders)
         finalize_input_data(data, model_schema.config.system)
         return data

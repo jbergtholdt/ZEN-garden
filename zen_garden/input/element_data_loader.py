@@ -104,7 +104,7 @@ class ElementDataLoader:
         self.model_schema = model_schema
         self.network_topology = network_topology
         self.unit_converter = unit_converter
-        self.scenario_dict = model_schema.scenario_dict
+        self.scenario_dict = model_schema.scenario
         self.input_data_checks = input_data_checks
         self.input_data = input_data
         # extract folder path

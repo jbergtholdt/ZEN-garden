@@ -44,12 +44,12 @@ class ModelSchema:
         components: The components and the element type each belongs to.
         dataset_path_resolver: The folders of the dataset. Only set in the
             schema of a scenario.
-        scenario_dict: The changes the scenario makes to the input data. Only
+        scenario: The changes the scenario makes to the input data. Only
             set in the schema of a scenario.
     """
 
     dataset_path_resolver: DatasetPathResolver
-    scenario_dict: ScenarioDict
+    scenario: ScenarioDict
 
     @workflow_step(order=2, phase="Setup", label="Build model schema (blueprint only)")
     def __init__(self, config: Config):
@@ -78,9 +78,7 @@ class ModelSchema:
         # are needed to apply the scenario to all elements of a set.
         schema.dataset_path_resolver = DatasetPathResolver(schema)
         # this also changes the configuration of the copy
-        schema.scenario_dict = ScenarioDict(
-            scenario, schema.dataset_path_resolver, schema
-        )
+        schema.scenario = ScenarioDict(scenario, schema.dataset_path_resolver, schema)
         InputDataChecks(schema).resolve_technology_set()
         return schema
 
