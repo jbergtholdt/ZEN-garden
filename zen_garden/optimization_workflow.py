@@ -20,7 +20,6 @@ from zen_garden.input.unit_converter import UnitConverter
 from zen_garden.model.horizon_state import HorizonState
 from zen_garden.model.optimization_model import OptimizationModel
 from zen_garden.model.schema import ModelSchema
-from zen_garden.model.time_steps import TimeStepsDicts
 from zen_garden.optimization_step import OptimizationStep
 from zen_garden.utils.service_container import ServiceContainer
 from zen_garden.utils.workflow_step import workflow_step
@@ -33,9 +32,8 @@ class OptimizationWorkflow:
 
     The constructor only stores its inputs. :meth:`run` then runs three stages:
     :meth:`load_input_data` wires the services and loads all input data,
-    :meth:`aggregate_time_series` builds the time-step registry and conducts the
-    time series aggregation, and :meth:`run_optimization_steps` builds and solves
-    the optimization problem.
+    :meth:`aggregate_time_series` conducts the time series aggregation, and
+    :meth:`run_optimization_steps` builds and solves the optimization problem.
     """
 
     optimization_model: OptimizationModel
@@ -131,22 +129,12 @@ class OptimizationWorkflow:
         loop="scenario",
     )
     def aggregate_time_series(self) -> None:
-        """Build the time-step registry and conduct the time series aggregation.
+        """Conduct the time series aggregation.
 
         Requires :meth:`load_input_data` to have been called first.
         """
-        # The time-step registry is owned by this phase: it is created here and
-        # then populated by TimeSeriesAggregation.
-        # Injected services and explicit arguments: none.
-        time_steps = self.service_container.build_and_register(
-            "time_steps", TimeStepsDicts
-        )
-        time_steps.sequence_time_steps_yearly = (
-            self.model_schema.sequence_time_steps_yearly
-        )
-
-        # Injected services: model_schema, time_steps, attribute_data_loader;
-        # explicit arguments: none.
+        # Injected services: model_schema, attribute_data_loader; explicit
+        # arguments: none.
         aggregation = self.service_container.build(TimeSeriesAggregation)
         # Register service: input_data; instance: the data the model is built from.
         self.service_container.register(
@@ -195,7 +183,7 @@ class OptimizationWorkflow:
         # iterate through horizon steps
         for step in steps_horizon_keys:
             # Injected services: service_container, model_schema, input_data,
-            # horizon_state, unit_converter, time_steps; explicit arguments:
+            # horizon_state, unit_converter; explicit arguments:
             # optimized_time_steps and steps_horizon.
             optimization_step = self.service_container.build(
                 OptimizationStep,

@@ -15,11 +15,11 @@ from zen_garden.input.input_data import (
 )
 from zen_garden.model.component_registry import element_type_named
 from zen_garden.model.horizon_state import HORIZON_PARAMETERS
+from zen_garden.model.time_steps import TimeStepsDicts
 
 if TYPE_CHECKING:
     from zen_garden.input.attribute_data_loader import AttributeDataLoader
     from zen_garden.model.schema import ModelSchema
-    from zen_garden.model.time_steps import TimeStepsDicts
 
 logger = logging.getLogger(__name__)
 
@@ -125,8 +125,8 @@ def _is_constant(df: pd.DataFrame) -> np.ndarray:
 class TimeSeriesAggregation(object):
     """Aggregate the time series of the loaded input data.
 
-    :meth:`aggregate` returns the data the model is built from and sets the time
-    steps in ``time_steps``. An instance is used for one aggregation.
+    :meth:`aggregate` returns the data the model is built from, including the time
+    steps. An instance is used for one aggregation.
     """
 
     input_data: LoadedInputData
@@ -135,19 +135,17 @@ class TimeSeriesAggregation(object):
     def __init__(
         self,
         model_schema: "ModelSchema",
-        time_steps: "TimeStepsDicts",
         attribute_data_loader: "AttributeDataLoader",
     ):
         """Initializes the time series aggregation.
 
         :param model_schema: The global model schema
-        :param time_steps: The time steps, which the aggregation sets
         :param attribute_data_loader: Loader for the energy_system folder
         """
         # initiate dictionary for saving year specific TSA results
         self.year_specific_tsa: dict[int, dict[tuple[str, str], Any]] = {}
         self.model_schema = model_schema
-        self.time_steps = time_steps
+        self.time_steps = TimeStepsDicts()
         self.attribute_data_loader = attribute_data_loader
 
         self.header_set_time_steps = self.config.analysis.header_data_inputs.set_hours
@@ -163,18 +161,20 @@ class TimeSeriesAggregation(object):
         self._unstacked_raw_ts: dict[tuple[str, str], pd.DataFrame] = {}
 
     def aggregate(self, loaded: LoadedInputData) -> PreparedInputData:
-        """Aggregate the time series and set the time steps.
+        """Aggregate the time series and create the time steps.
 
         The data is aggregated for a single year and then concatenated.
 
         :param loaded: The input data with the time series
-        :return: The input data with aggregated time series
+        :return: The input data with aggregated time series and the time steps
         """
         logger.info("\n--- Time series aggregation ---\n")
         self.input_data = loaded
         self.prepared = PreparedInputData.from_loaded(
             loaded, exclude=HORIZON_PARAMETERS
         )
+        self.prepared.time_steps = self.time_steps
+        self.time_steps.sequence_time_steps_yearly = loaded.base_time_axis
         self.get_excluded_ts()
         # if number of time steps >= number of base time steps, skip aggregation
         if (

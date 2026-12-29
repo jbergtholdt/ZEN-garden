@@ -53,7 +53,6 @@ the ``ModelSchema``; see :ref:`adding_elements.structure`.
            +horizon_state
            +unit_converter
            +network_topology
-           +time_steps
            +years
            +build()
            +require(kind, component)
@@ -73,6 +72,7 @@ the ``ModelSchema``; see :ref:`adding_elements.structure`.
        class PreparedInputData {
            +elements
            +values units
+           +time_steps
            +elements_of(element_type)
        }
        class HorizonState {
@@ -103,7 +103,7 @@ the ``ModelSchema``; see :ref:`adding_elements.structure`.
        ModelBuilder --> HorizonState
        ModelBuilder --> UnitConverter
        ModelBuilder --> NetworkTopology
-       ModelBuilder --> TimeStepsDicts
+       PreparedInputData *-- TimeStepsDicts
        ModelView --> ModelBuilder : require()
 
 There is one ``ModelBuilder`` per construction run. It reads the sets,
@@ -144,9 +144,13 @@ scenarios do not affect each other. ``InputDataLoader`` reads the folder of
 every element with one ``ElementDataLoader``. ``LoadedInputData`` has the
 parameters as read from the dataset, with time series in full resolution. The time series
 aggregation turns it into ``PreparedInputData``, from which every step builds its
-model. Only the existing capacity, its capital costs and remaining lifetime, past
+model. Its ``time_steps`` are the representative hours, with their weights and
+durations and the mapping to the full resolution.
+
+Only the existing capacity, its capital costs and remaining lifetime, past
 investments and past emissions change between the steps of a rolling horizon.
-These parameters are in ``HorizonState`` instead of ``PreparedInputData``.
+These parameters are in ``HorizonState`` instead of ``PreparedInputData``. The
+years of a step are given to its ``ModelBuilder``.
 
 
 .. mermaid::

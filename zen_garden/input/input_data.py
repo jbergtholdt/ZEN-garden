@@ -9,9 +9,14 @@ are in :class:`~zen_garden.model.horizon_state.HorizonState`.
 from __future__ import annotations
 
 from collections.abc import Collection
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from zen_garden.model.element_type import ENERGY_SYSTEM, Owner, lineage
+
+if TYPE_CHECKING:
+    import numpy as np
+
+    from zen_garden.model.time_steps import TimeStepsDicts
 
 
 class ElementId(NamedTuple):
@@ -97,7 +102,10 @@ class LoadedInputData(_ElementData):
             by year and (element name, parameter name).
         existing_capacity_ids: The identifiers of the existing capacities of each
             technology.
+        base_time_axis: The modeled year of every full-resolution time step.
     """
+
+    base_time_axis: np.ndarray
 
     def __init__(self) -> None:
         """Create a container without elements."""
@@ -121,7 +129,13 @@ class PreparedInputData(_ElementData):
     representative hours, except those in
     :class:`~zen_garden.model.horizon_state.HorizonState`. A parameter without
     data is ``None``. The data is the same for all steps of a rolling horizon.
+
+    Attributes:
+        time_steps: The aggregated time steps, their weights and durations, and
+            the mapping between them and the full-resolution time steps.
     """
+
+    time_steps: TimeStepsDicts
 
     @classmethod
     def from_loaded(

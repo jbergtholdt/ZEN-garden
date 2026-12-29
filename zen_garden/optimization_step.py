@@ -35,7 +35,6 @@ if TYPE_CHECKING:
     from zen_garden.input.unit_converter import UnitConverter
     from zen_garden.model.horizon_state import HorizonState
     from zen_garden.model.schema import ModelSchema
-    from zen_garden.model.time_steps import TimeStepsDicts
     from zen_garden.utils.service_container import ServiceContainer
 
 logger = logging.getLogger(__name__)
@@ -61,7 +60,6 @@ class OptimizationStep:
         input_data: "PreparedInputData",
         horizon_state: "HorizonState",
         unit_converter: "UnitConverter",
-        time_steps: "TimeStepsDicts",
         optimized_time_steps: list[int],
         steps_horizon: dict[int, list[int]],
     ):
@@ -82,7 +80,6 @@ class OptimizationStep:
         self.input_data = input_data
         self.horizon_state = horizon_state
         self.unit_converter = unit_converter
-        self.time_steps = time_steps
 
         self.optimized_time_steps = optimized_time_steps
         self.steps_horizon = steps_horizon
@@ -180,7 +177,7 @@ class OptimizationStep:
             os.makedirs(self.config.solver.solver_dir)
 
         # Injected services: model_schema, input_data, horizon_state,
-        # unit_converter, network_topology, time_steps, optimization_model;
+        # unit_converter, network_topology, optimization_model;
         # explicit argument: years.
         self.service_container.build(ModelBuilder, years=years).build()
 
@@ -534,7 +531,7 @@ class OptimizationStep:
             self.unit_converter,
             self.optimization_model,
             self.scaling,
-            self.time_steps,
+            self.input_data.time_steps,
             optimized_time_steps=self.optimized_time_steps,
             scenarios=scenarios,
             model_name=model_name,

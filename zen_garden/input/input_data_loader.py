@@ -67,6 +67,7 @@ class InputDataLoader:
         of the model schema.
         """
         data = LoadedInputData()
+        data.base_time_axis = model_schema.sequence_time_steps_yearly
         loaders = self._add_elements(model_schema, data)
         model_schema.scenario.check_if_all_elements_in_model(data)
         self._load_parameters(model_schema, data, loaders)

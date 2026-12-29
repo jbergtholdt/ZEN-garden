@@ -92,7 +92,6 @@ def test_time_series_are_ordered_by_element_then_parameter(data):
     data.time_series[BOILER] = {"min_load": series * 3, "max_load": series * 4}
     context: dict[str, Any] = {
         "model_schema": SimpleNamespace(config=Config(), set_hours=range(4)),
-        "time_steps": None,
         "attribute_data_loader": None,
     }
     aggregation = TimeSeriesAggregation(**context)
