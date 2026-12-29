@@ -15,8 +15,6 @@ class SetRepresentativeHoursStorage(GenericDomainSet):
         assert representative_hours is not None
         return list(
             dict.fromkeys(
-                hour
-                for year in builder.model_schema.set_years
-                for hour in representative_hours[year]
+                hour for year in builder.years for hour in representative_hours[year]
             )
         )

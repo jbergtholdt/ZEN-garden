@@ -54,6 +54,7 @@ the ``ModelSchema``; see :ref:`adding_elements.structure`.
            +unit_converter
            +network_topology
            +time_steps
+           +years
            +build()
            +require(kind, component)
            +owner_of(component)

@@ -16,4 +16,4 @@ class SetYears(GenericDomainSet):
 
     @classmethod
     def get_data(cls, builder):
-        return builder.model_schema.set_years
+        return builder.years

@@ -8,6 +8,10 @@ from zen_garden import ModelSchema
 from zen_garden.config import Config
 from zen_garden.input.input_data import ElementId, LoadedInputData
 from zen_garden.model.builder import ModelBuilder
+from zen_garden.model.component.set.energy_system.set_years import SetYears
+from zen_garden.model.component.set.energy_system.set_years_entire_horizon import (
+    SetYearsEntireHorizon,
+)
 from zen_garden.model.component.set.technology.set_retrofitting_technologies import (
     SetRetrofittingTechnologies,
 )
@@ -33,6 +37,7 @@ def _builder(schema: ModelSchema, *elements: ElementId) -> ModelBuilder:
         "network_topology": None,
         "time_steps": None,
         "optimization_model": None,
+        "years": [0],
     }
     return ModelBuilder(**context)
 
@@ -63,3 +68,13 @@ def test_only_retrofitting_components_are_skipped_without_elements(schema):
             for component in schema.components.of_kind(kind)
             if schema.components.owner_of(component) is SetRetrofittingTechnologies
         ]
+
+
+def test_a_step_of_a_rolling_horizon_has_its_own_years(schema):
+    """The years of a step come from the builder; the schema keeps all years."""
+    schema.config.system.optimized_years = 3
+    builder = _builder(schema)
+    builder.years = [1, 2]
+
+    assert SetYears.get_data(builder) == [1, 2]
+    assert SetYearsEntireHorizon.get_data(builder) == [0, 1, 2]

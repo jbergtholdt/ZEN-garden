@@ -344,18 +344,6 @@ class TimeStepsDicts(object):
         previous_time_step = sequence[np.where(sequence == time_step)[0] - 1][0]
         return previous_time_step
 
-    def decode_yearly_time_steps(self, element_time_steps):
-        """Decodes list of years to base time steps.
-
-        :param element_time_steps: time steps of year
-        :return: full_base_time_steps: full list of time steps
-        """
-        list_base_time_steps = []
-        for year in element_time_steps:
-            list_base_time_steps.append(self.decode_time_step(year, "yearly"))
-        full_base_time_steps = np.concatenate(list_base_time_steps)
-        return full_base_time_steps
-
     def convert_time_step_energy2power(self, time_step_energy):
         """Converts energy time steps to power time steps of storage technologies.
 

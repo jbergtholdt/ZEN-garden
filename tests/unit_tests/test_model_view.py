@@ -61,6 +61,7 @@ def _builder(**registries) -> ModelBuilder:
         "network_topology": None,
         "time_steps": "time_steps",
         "optimization_model": model,
+        "years": [0],
     }
     return ModelBuilder(**context)
 

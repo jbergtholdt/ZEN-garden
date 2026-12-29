@@ -17,6 +17,6 @@ class RelationYearRepresentativeHourStorage(GenericRelationSet):
         assert representative_hours is not None
         return [
             (year, hour)
-            for year in builder.model_schema.set_years
+            for year in builder.years
             for hour in representative_hours[year]
         ]

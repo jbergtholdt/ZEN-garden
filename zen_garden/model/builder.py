@@ -84,6 +84,8 @@ class ModelBuilder:
         network_topology: Nodes and edges.
         time_steps: The time-step mappings.
         optimization_model: The (empty) model the components are built into.
+        years: The years of the model. With a rolling horizon, these are the years
+            of the current step.
     """
 
     def __init__(
@@ -95,6 +97,7 @@ class ModelBuilder:
         network_topology: "NetworkTopology",
         time_steps: "TimeStepsDicts",
         optimization_model: "OptimizationModel",
+        years: list[int],
     ):
         self.model_schema = model_schema
         self.input_data = input_data
@@ -103,6 +106,7 @@ class ModelBuilder:
         self.network_topology = network_topology
         self.time_steps = time_steps
         self.optimization_model = optimization_model
+        self.years = years
         self._lazy = LazyBuilder()
         self._components: dict[ComponentKind, list[type[GenericComponent]]] = {
             kind: [] for kind in COMPONENT_KINDS

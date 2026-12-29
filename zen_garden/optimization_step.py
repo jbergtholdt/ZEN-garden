@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import numpy as np
 import pandas as pd
 import xarray as xr
 from linopy.expressions import LinearExpression
@@ -119,10 +118,8 @@ class OptimizationStep:
         StringUtils.print_optimization_progress(
             scenario, steps_horizon_keys, step, system=self.config.system
         )
-        # overwrite time indices
-        self.overwrite_time_indices(step)
         # create optimization problem
-        self.construct_optimization_problem()
+        self.construct_optimization_problem(self.select_horizon(step))
         self.prepare_scaling()
 
         if no_solve:
@@ -171,8 +168,11 @@ class OptimizationStep:
         label="Build sets, parameters, variables, constraints (linopy model)",
         loop="rolling_horizon",
     )
-    def construct_optimization_problem(self) -> OptimizationModel:
-        """Constructs the optimization problem."""
+    def construct_optimization_problem(self, years: list[int]) -> OptimizationModel:
+        """Constructs the optimization problem.
+
+        :param years: The years that are optimized in this step.
+        """
         # create empty ConcreteModel
         if self.config.solver.solver_dir is not None and not os.path.exists(
             self.config.solver.solver_dir
@@ -181,8 +181,8 @@ class OptimizationStep:
 
         # Injected services: model_schema, input_data, horizon_state,
         # unit_converter, network_topology, time_steps, optimization_model;
-        # explicit arguments: none.
-        self.service_container.build(ModelBuilder).build()
+        # explicit argument: years.
+        self.service_container.build(ModelBuilder, years=years).build()
 
         # Injected services: none; explicit arguments: lp_model, algorithm,
         # include_rhs. Register the resulting Scaling instance as scaling.
@@ -221,42 +221,14 @@ class OptimizationStep:
         label="Restrict to this rolling-horizon step",
         loop="rolling_horizon",
     )
-    def overwrite_time_indices(self, step_horizon):
-        """Select subset of time indices, matching the step horizon.
+    def select_horizon(self, step: int) -> list[int]:
+        """Return the years that are optimized in a step.
 
-        :param step_horizon: step of the rolling horizon
+        Without a rolling horizon, these are all years.
+
+        :param step: The current step of the rolling horizon.
         """
-        if not self.config.system.use_rolling_horizon:
-            return
-
-        time_steps_yearly_horizon = self.steps_horizon[step_horizon]
-        base_time_steps_horizon = self.time_steps.decode_yearly_time_steps(
-            time_steps_yearly_horizon
-        )
-        # overwrite aggregated time steps - operation
-        set_time_steps_operation = self.time_steps.encode_time_step(
-            base_time_steps=base_time_steps_horizon, time_step_type="operation"
-        )
-        # overwrite aggregated time steps - storage
-        set_time_steps_storage = self.time_steps.encode_time_step(
-            base_time_steps=base_time_steps_horizon, time_step_type="storage"
-        )
-        # copy invest time steps
-        assert isinstance(set_time_steps_operation, np.ndarray)
-        assert isinstance(set_time_steps_storage, np.ndarray)
-        time_steps_operation = set_time_steps_operation.squeeze().tolist()
-        time_steps_storage = set_time_steps_storage.squeeze().tolist()
-        if isinstance(time_steps_operation, int):
-            time_steps_operation = [time_steps_operation]
-            time_steps_storage = [time_steps_storage]
-        self.time_steps.time_steps_operation = time_steps_operation
-        self.time_steps.time_steps_storage = time_steps_storage
-        # overwrite base time steps and yearly base time steps
-        new_base_time_steps_horizon = base_time_steps_horizon.squeeze().tolist()
-        if not isinstance(new_base_time_steps_horizon, list):
-            new_base_time_steps_horizon = [new_base_time_steps_horizon]
-        self.model_schema.set_hours_all_years = new_base_time_steps_horizon
-        self.model_schema.set_years = time_steps_yearly_horizon
+        return self.steps_horizon[step]
 
     def prepare_scaling(self):
         """Prepare scaling of the optimization problem."""

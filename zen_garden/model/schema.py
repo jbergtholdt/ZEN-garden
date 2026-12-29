@@ -59,8 +59,6 @@ class ModelSchema:
         self.parameters_interpolation_off: dict[str, Any] | None = None
         self.dict_technology_of_carrier: dict[str, list[str]] = {}
         self.set_carriers: list[str] = []
-        self._set_hours_all_years: list[int] | None = None
-        self._set_years: list[int] | None = None
 
     def create_for_scenario(self, scenario: dict[str, Any]) -> ModelSchema:
         """Return a copy of this schema with the settings of a scenario.
@@ -202,8 +200,6 @@ class ModelSchema:
 
     @property
     def set_hours_all_years(self) -> list[int]:
-        if self._set_hours_all_years is not None:
-            return self._set_hours_all_years
         return list(
             range(
                 self.config.system.unaggregated_time_steps_per_year
@@ -211,19 +207,10 @@ class ModelSchema:
             )
         )
 
-    @set_hours_all_years.setter
-    def set_hours_all_years(self, value: list[int]) -> None:
-        self._set_hours_all_years = value
-
     @property
     def set_years(self) -> list[int]:
-        if self._set_years is not None:
-            return self._set_years
+        """All modeled years; ``ModelBuilder.years`` has those of one step."""
         return list(range(self.config.system.optimized_years))
-
-    @set_years.setter
-    def set_years(self, value: list[int]) -> None:
-        self._set_years = value
 
     @property
     def set_years_entire_horizon(self) -> list[int]:

@@ -146,6 +146,7 @@ def make_builder(registry: SetRegistry, declarations) -> ModelBuilder:
         "network_topology": None,
         "time_steps": None,
         "optimization_model": SimpleNamespace(sets=registry),
+        "years": [0],
     }
     return ModelBuilder(**context)
 
