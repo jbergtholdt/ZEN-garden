@@ -140,9 +140,9 @@ read, and whether a component is built if no such element is configured.
 
 The input data flows in one direction. ``ModelSchema.create_for_scenario`` returns
 a copy of the schema that has the settings and the technologies of one scenario, so
-scenarios do not affect each other. Loading the data changes neither the schema nor
-its configuration: what follows from the dataset, such as the nodes and carriers, is
-part of the data. ``InputDataLoader`` reads the folder of
+scenarios do not affect each other. After that, neither this schema nor its
+configuration changes: what follows from the dataset, such as the nodes and carriers,
+is part of the data. ``InputDataLoader`` reads the folder of
 every element with one ``ElementDataLoader``. ``LoadedInputData`` has the
 parameters as read from the dataset, with time series in full resolution. The time series
 aggregation turns it into ``PreparedInputData``, from which every step builds its

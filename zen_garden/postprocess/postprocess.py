@@ -1041,18 +1041,12 @@ class Postprocess:
             dirname = self.name_dir.parent
         else:
             dirname = self.name_dir
+        analysis = self.config.analysis.model_dump()
         # remove cwd path part to avoid saving the absolute path
-        if os.path.isabs(self.config.analysis.dataset):
-            cwd = os.getcwd()
-            self.config.analysis.dataset = os.path.relpath(
-                self.config.analysis.dataset, cwd
-            )
-            self.config.analysis.folder_output = os.path.relpath(
-                self.config.analysis.folder_output, cwd
-            )
-        self._write_json_file(
-            dirname / "analysis.json", self.config.analysis.model_dump()
-        )
+        if os.path.isabs(analysis["dataset"]):
+            for path in ("dataset", "folder_output"):
+                analysis[path] = os.path.relpath(analysis[path])
+        self._write_json_file(dirname / "analysis.json", analysis)
 
     def save_solver(self):
         """Saves the solver dict as json."""
@@ -1062,14 +1056,11 @@ class Postprocess:
         else:
             dirname = self.name_dir
 
+        solver = self.config.solver.model_dump()
         # remove cwd path part to avoid saving the absolute path
-        if os.path.isabs(self.config.solver.solver_dir):
-            cwd = os.getcwd()
-            self.config.solver.solver_dir = os.path.relpath(
-                self.config.solver.solver_dir, cwd
-            )
-        # save
-        self._write_json_file(dirname / "solver.json", self.config.solver.model_dump())
+        if os.path.isabs(solver["solver_dir"]):
+            solver["solver_dir"] = os.path.relpath(solver["solver_dir"])
+        self._write_json_file(dirname / "solver.json", solver)
 
     def save_scenarios(self):
         """Saves the scenario dict as json."""
