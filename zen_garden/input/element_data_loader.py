@@ -837,12 +837,12 @@ class ElementDataLoader:
                 index_list.append(
                     self.input_data.existing_capacity_ids[self.element.name]
                 )
+            elif hasattr(self.network_topology, index):
+                index_list.append(getattr(self.network_topology, index))
             elif index in type(self.model_schema.config.system).model_fields:
                 index_list.append(self.model_schema.config.system[index])
             elif hasattr(self.model_schema, index):
                 index_list.append(getattr(self.model_schema, index))
-            elif hasattr(self.network_topology, index):
-                index_list.append(getattr(self.network_topology, index))
             else:
                 raise AttributeError(f"Index '{index}' cannot be found.")
         return index_list, index_name_list
@@ -971,12 +971,7 @@ class ElementDataLoader:
             # df_input_temp.loc[df_input.index] = df_input
             df_input = df_input_temp.astype(float)
             # interpolate missing data
-            file_names_int_off = []
-            if self.model_schema.parameters_interpolation_off is not None:
-                file_names_int_off = self.model_schema.parameters_interpolation_off[
-                    "parameter_name"
-                ]
-            if file_name not in file_names_int_off:
+            if file_name not in self.input_data.interpolation_off:
                 parameters = df_input.axes[1]
                 for param in parameters:
                     if param not in index_names_column and df_input[param].isna().any():

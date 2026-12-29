@@ -34,7 +34,6 @@ def _builder(schema: ModelSchema, *elements: ElementId) -> ModelBuilder:
         "input_data": input_data,
         "horizon_state": None,
         "unit_converter": None,
-        "network_topology": None,
         "optimization_model": None,
         "years": [0],
     }

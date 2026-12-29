@@ -46,7 +46,5 @@ class TransportLossFactor(InputParameter):
             value = factor * loader.values["distance"]
         else:
             value = 1 - np.exp(-factor * loader.values["distance"])
-            loader.config.system.set_transport_technologies_loss_exponential.append(
-                loader.element.name
-            )
+            loader.input_data.exponential_loss_technologies.append(loader.element.name)
         return ParameterInputData(value, loader.units.get(input_name))

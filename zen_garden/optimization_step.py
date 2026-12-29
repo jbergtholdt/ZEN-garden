@@ -177,8 +177,7 @@ class OptimizationStep:
             os.makedirs(self.config.solver.solver_dir)
 
         # Injected services: model_schema, input_data, horizon_state,
-        # unit_converter, network_topology, optimization_model;
-        # explicit argument: years.
+        # unit_converter, optimization_model; explicit argument: years.
         self.service_container.build(ModelBuilder, years=years).build()
 
         # Injected services: none; explicit arguments: lp_model, algorithm,
@@ -531,7 +530,7 @@ class OptimizationStep:
             self.unit_converter,
             self.optimization_model,
             self.scaling,
-            self.input_data.time_steps,
+            self.input_data,
             optimized_time_steps=self.optimized_time_steps,
             scenarios=scenarios,
             model_name=model_name,

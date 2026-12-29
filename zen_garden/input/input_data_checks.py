@@ -35,10 +35,6 @@ class InputDataChecks:
         return self.model_schema.config
 
     @property
-    def system(self):
-        return self.model_schema.config.system
-
-    @property
     def analysis(self):
         return self.model_schema.config.analysis
 
@@ -174,21 +170,22 @@ class InputDataChecks:
         paths = self.dataset_path_resolver.paths_of_element(set_name, element)
         return any(filename in paths for filename in ATTRIBUTE_FILENAMES)
 
-    def check_single_directed_edges(self, set_edges_input):
+    def check_single_directed_edges(self, set_edges_input, set_nodes: list[str]):
         """Checks if single-directed edges exist in the dataset (e.g. CH-DE exists,
         DE-CH doesn't) and raises a warning.
 
         Args:
             set_edges_input: DataFrame containing set of edges defined in
                 set_edges.csv
+            set_nodes: The nodes of the model
         """
         for edge in set_edges_input.values:
             reversed_edge = edge[2] + "-" + edge[1]
             if (
                 reversed_edge
                 not in [edge_string[0] for edge_string in set_edges_input.values]
-                and edge[1] in self.system.set_nodes
-                and edge[2] in self.system.set_nodes
+                and edge[1] in set_nodes
+                and edge[2] in set_nodes
             ):
                 warnings.warn(
                     f"The edge {edge[0]} is single-directed, i.e., the edge "

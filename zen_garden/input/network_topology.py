@@ -11,6 +11,19 @@ if TYPE_CHECKING:
 
 
 class NetworkTopology:
+    """The nodes and edges of the model, read from the energy_system folder.
+
+    Attributes:
+        set_nodes: The nodes of the configuration, or all nodes of the dataset if
+            it has none.
+        coords: The longitude and latitude of each node.
+        set_nodes_on_edges: The start and end node of each edge.
+        set_edges: The edges between the nodes.
+        set_haversine_distances_edges: The length of each edge.
+    """
+
+    coords: dict[str, dict[str, float]]
+
     def __init__(
         self,
         model_schema: "ModelSchema",
@@ -48,7 +61,6 @@ class NetworkTopology:
         set_nodes_input = df_nodes_w_coords["node"].to_list()
         # if no nodes specified in system, use all nodes
         if len(set_nodes_config) == 0 and not len(set_nodes_input) == 0:
-            self.config.system.set_nodes = set_nodes_input
             set_nodes_config = set_nodes_input
         else:
             missing_nodes = list(set(set_nodes_config).difference(set_nodes_input))
@@ -56,9 +68,7 @@ class NetworkTopology:
                 f"The nodes {missing_nodes} were declared in the "
                 "config but do not exist in the input file for set_nodes"
             )
-        if not isinstance(set_nodes_config, list):
-            set_nodes_config = set_nodes_config.to_list()
-        set_nodes_config.sort()
+        set_nodes_config = sorted(set_nodes_config)
         # assert that no transport technology is selected if only
         # one node is given
         assert (
@@ -73,7 +83,9 @@ class NetworkTopology:
 
     def _extract_edges(self):
         set_edges_input = self.attribute_data_loader.read_csv_safe("set_edges")
-        self.input_data_checks.check_single_directed_edges(set_edges_input)
+        self.input_data_checks.check_single_directed_edges(
+            set_edges_input, self.set_nodes
+        )
         if set_edges_input is not None:
             set_edges = set_edges_input[
                 (set_edges_input["node_from"].isin(self.set_nodes))
@@ -114,9 +126,7 @@ class NetworkTopology:
             )
         coords = df_coords_input.set_index("node")
         # TODO: load this outside this function
-        self.config.system.coords = cast(
-            dict[str, dict[str, float]], coords.T.to_dict()
-        )
+        self.coords = cast(dict[str, dict[str, float]], coords.T.to_dict())
 
         # convert coords from decimal degrees to radians
         df_coords_input["lon"] = df_coords_input["lon"] * np.pi / 180

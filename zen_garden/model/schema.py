@@ -56,9 +56,6 @@ class ModelSchema:
         """Construct a model blueprint using configuration only."""
         self.config = config
         self.components = ComponentRegistry.built_in()
-        self.parameters_interpolation_off: dict[str, Any] | None = None
-        self.dict_technology_of_carrier: dict[str, list[str]] = {}
-        self.set_carriers: list[str] = []
 
     def create_for_scenario(self, scenario: dict[str, Any]) -> ModelSchema:
         """Return a copy of this schema with the settings of a scenario.
@@ -240,12 +237,3 @@ class ModelSchema:
         return np.concatenate(
             [[year] * durations[year] for year in self.set_years_entire_horizon]
         )
-
-    def set_technology_of_carrier(self, technology: str, carriers: list[str]) -> None:
-        """Record the carriers that a technology uses."""
-        for carrier in carriers:
-            if carrier not in self.dict_technology_of_carrier:
-                self.dict_technology_of_carrier[carrier] = [technology]
-                self.set_carriers.append(carrier)
-            elif technology not in self.dict_technology_of_carrier[carrier]:
-                self.dict_technology_of_carrier[carrier].append(technology)

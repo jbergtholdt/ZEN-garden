@@ -16,6 +16,7 @@ from zen_garden.model.element_type import ENERGY_SYSTEM, Owner, lineage
 if TYPE_CHECKING:
     import numpy as np
 
+    from zen_garden.input.network_topology import NetworkTopology
     from zen_garden.model.time_steps import TimeStepsDicts
 
 
@@ -46,7 +47,12 @@ class _ElementData:
         output_carrier: The output carriers of each conversion technology.
         retrofit_base_technology: The base technology of each retrofitting
             technology.
+        exponential_loss_technologies: The transport technologies whose losses
+            grow exponentially with the distance.
+        network_topology: The nodes and edges.
     """
+
+    network_topology: NetworkTopology
 
     def __init__(self) -> None:
         """Create a container without elements."""
@@ -57,6 +63,22 @@ class _ElementData:
         self.input_carrier: dict[str, list[str]] = {}
         self.output_carrier: dict[str, list[str]] = {}
         self.retrofit_base_technology: dict[str, list[str]] = {}
+        self.exponential_loss_technologies: list[str] = []
+
+    @property
+    def carriers(self) -> list[str]:
+        """Return the carriers that the technologies use, in loading order."""
+        return list(
+            dict.fromkeys(
+                carrier
+                for technology, reference_carrier in self.reference_carrier.items()
+                for carrier in (
+                    *reference_carrier,
+                    *self.input_carrier.get(technology, ()),
+                    *self.output_carrier.get(technology, ()),
+                )
+            )
+        )
 
     def elements_of(self, element_type: Owner) -> list[ElementId]:
         """Return the elements of a type, including those of its subtypes."""
@@ -103,6 +125,8 @@ class LoadedInputData(_ElementData):
         existing_capacity_ids: The identifiers of the existing capacities of each
             technology.
         base_time_axis: The modeled year of every full-resolution time step.
+        interpolation_off: The names of the input files whose missing years are
+            not interpolated.
     """
 
     base_time_axis: np.ndarray
@@ -114,6 +138,7 @@ class LoadedInputData(_ElementData):
         self.yearly_variation: dict[ElementId, dict[str, Any]] = {}
         self.year_specific: dict[int, dict[tuple[str, str], Any]] = {}
         self.existing_capacity_ids: dict[str, Any] = {}
+        self.interpolation_off: list[str] = []
 
     def add_element(self, element: ElementId) -> None:
         """Add an element without data after the existing elements."""
@@ -163,4 +188,6 @@ class PreparedInputData(_ElementData):
         prepared.input_carrier = loaded.input_carrier
         prepared.output_carrier = loaded.output_carrier
         prepared.retrofit_base_technology = loaded.retrofit_base_technology
+        prepared.exponential_loss_technologies = loaded.exponential_loss_technologies
+        prepared.network_topology = loaded.network_topology
         return prepared

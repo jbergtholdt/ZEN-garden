@@ -11,5 +11,5 @@ class SetElements(GenericDomainSet):
     def get_data(cls, builder):
         return list(
             set(builder.model_schema.set_technologies)
-            | set(builder.model_schema.set_carriers)
+            | set(builder.input_data.carriers)
         )

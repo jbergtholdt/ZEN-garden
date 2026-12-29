@@ -59,6 +59,7 @@ def state(loaded) -> HorizonState:
 
 
 def test_each_value_is_in_one_place(loaded, state):
+    loaded.network_topology = None
     prepared = PreparedInputData.from_loaded(loaded, exclude=HORIZON_PARAMETERS)
 
     for element in loaded.elements:

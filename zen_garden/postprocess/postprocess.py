@@ -53,10 +53,10 @@ from zen_garden.model.registries.set import RelationSet
 from zen_garden.model.registries.variable import align_mask
 
 if TYPE_CHECKING:
+    from zen_garden.input.input_data import PreparedInputData
     from zen_garden.input.unit_converter import UnitConverter
     from zen_garden.model.optimization_model import OptimizationModel
     from zen_garden.model.schema import ModelSchema
-    from zen_garden.model.time_steps import TimeStepsDicts
     from zen_garden.utils.scaling import Scaling
 
 logger = logging.getLogger(__name__)
@@ -216,7 +216,7 @@ class Postprocess:
         unit_converter: "UnitConverter",
         optimization_model: "OptimizationModel",
         scaling: "Scaling",
-        time_steps: "TimeStepsDicts",
+        input_data: "PreparedInputData",
         optimized_time_steps: list[int],
         scenarios,
         model_name: str,
@@ -226,6 +226,7 @@ class Postprocess:
         """Postprocessing of the results of the optimization.
 
         :param model: optimization model
+        :param input_data: The input data of the model
         :param model_name: The name of the model used to name the output folder
         :param subfolder: The subfolder used for the results
         :param scenario_name: The name of the current scenario
@@ -243,7 +244,8 @@ class Postprocess:
         self.scenarios = scenarios
         self.param_map = param_map
         self.scaling = scaling
-        self.time_steps = time_steps
+        self.input_data = input_data
+        self.time_steps = input_data.time_steps
 
         # get name or directory
         self.model_name: str = model_name
@@ -1010,12 +1012,28 @@ class Postprocess:
         self._write_json_file(self.name_dir / "component_map.json", component_map)
 
     def save_system(self):
-        """Saves the system dict as json."""
+        """Saves the system dict as json.
+
+        It also has the nodes and technologies that follow from the input data.
+        """
         if self.config.system.use_rolling_horizon:
             dirname = self.name_dir.parent
         else:
             dirname = self.name_dir
-        self._write_json_file(dirname / "system.json", self.config.system.model_dump())
+        system = self.config.system
+        exponential_loss = "set_transport_technologies_loss_exponential"
+        self._write_json_file(
+            dirname / "system.json",
+            system.model_dump()
+            | {
+                "set_nodes": self.input_data.network_topology.set_nodes,
+                "coords": self.input_data.network_topology.coords,
+                exponential_loss: [
+                    *system[exponential_loss],
+                    *self.input_data.exponential_loss_technologies,
+                ],
+            },
+        )
 
     def save_analysis(self):
         """Saves the analysis dict as json."""

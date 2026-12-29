@@ -77,12 +77,11 @@ class ModelBuilder:
 
     Args:
         model_schema: The model schema (configuration and components).
-        input_data: The parameter values, units and carriers of all elements, and
-            the time steps.
+        input_data: The parameter values, units and carriers of all elements, the
+            nodes and edges, and the time steps.
         horizon_state: The input data that changes between the steps of a rolling
             horizon, e.g. the existing capacity.
         unit_converter: The base units.
-        network_topology: Nodes and edges.
         optimization_model: The (empty) model the components are built into.
         years: The years of the model. With a rolling horizon, these are the years
             of the current step.
@@ -94,7 +93,6 @@ class ModelBuilder:
         input_data: "PreparedInputData",
         horizon_state: "HorizonState",
         unit_converter: "UnitConverter",
-        network_topology: "NetworkTopology",
         optimization_model: "OptimizationModel",
         years: list[int],
     ):
@@ -102,7 +100,6 @@ class ModelBuilder:
         self.input_data = input_data
         self.horizon_state = horizon_state
         self.unit_converter = unit_converter
-        self.network_topology = network_topology
         self.optimization_model = optimization_model
         self.years = years
         self._lazy = LazyBuilder()
@@ -115,6 +112,11 @@ class ModelBuilder:
     def config(self):
         """Return the canonical configuration from the model schema."""
         return self.model_schema.config
+
+    @property
+    def network_topology(self) -> "NetworkTopology":
+        """Return the nodes and edges."""
+        return self.input_data.network_topology
 
     @property
     def time_steps(self) -> "TimeStepsDicts":

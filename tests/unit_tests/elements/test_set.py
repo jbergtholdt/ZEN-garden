@@ -143,7 +143,6 @@ def make_builder(registry: SetRegistry, declarations) -> ModelBuilder:
         "input_data": None,
         "horizon_state": None,
         "unit_converter": None,
-        "network_topology": None,
         "optimization_model": SimpleNamespace(sets=registry),
         "years": [0],
     }

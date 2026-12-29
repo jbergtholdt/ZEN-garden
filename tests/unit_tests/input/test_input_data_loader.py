@@ -54,6 +54,30 @@ def test_a_retrofitting_technology_is_loaded_once_with_its_own_type(data):
     assert {"retrofit_flow_coupling_factor", "capex_specific_conversion"} <= set(values)
 
 
+def test_loading_does_not_change_the_schema():
+    """What follows from the dataset is in the data, not in the configuration."""
+    config = Config.from_file(
+        FIXTURES / "config.yaml", dataset_path=FIXTURES / "test_1d"
+    )
+    config.system.set_nodes = []
+    schema = ModelSchema(config).create_for_scenario({})
+    before = schema.config.model_dump()
+    attributes = set(vars(schema))
+    workflow = OptimizationWorkflow(schema)
+
+    workflow.load_input_data()
+
+    data = workflow.loaded_input_data
+    assert schema.config.model_dump() == before
+    assert set(vars(schema)) == attributes
+    assert data.network_topology.set_nodes == sorted(data.network_topology.coords)
+    assert len(data.network_topology.set_nodes) > 1
+    assert data.exponential_loss_technologies == [
+        "natural_gas_pipeline_exp",
+        "natural_gas_pipeline_exp_2",
+    ]
+
+
 def test_only_the_used_carriers_are_loaded(data):
     used = {
         carrier

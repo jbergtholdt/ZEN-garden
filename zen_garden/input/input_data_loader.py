@@ -63,10 +63,10 @@ class InputDataLoader:
 
         The schema must be the one of a scenario, see
         :meth:`~zen_garden.model.schema.ModelSchema.create_for_scenario`.
-        The carriers follow from the technologies, so this also sets the carriers
-        of the model schema.
+        The schema is not changed.
         """
         data = LoadedInputData()
+        data.network_topology = self.network_topology
         data.base_time_axis = model_schema.sequence_time_steps_yearly
         loaders = self._add_elements(model_schema, data)
         model_schema.scenario.check_if_all_elements_in_model(data)
@@ -96,10 +96,8 @@ class InputDataLoader:
         }
         for element_set in ELEMENT_SETS:
             if element_set is SetCarriers:
-                names = set(model_schema.set_carriers)
-                self.input_data_checks.check_existing_carrier_data(
-                    model_schema.set_carriers
-                )
+                names = set(data.carriers)
+                self.input_data_checks.check_existing_carrier_data(data.carriers)
             else:
                 names = set(model_schema.config.system[element_set.name])
             # elements of a subtype are added with their own type
@@ -110,7 +108,7 @@ class InputDataLoader:
                 element = ElementId(name, element_set)
                 loaders[element] = self._add_element(element, model_schema, data)
                 if element_set is not SetCarriers:
-                    self._add_technology_relations(loaders[element], model_schema)
+                    self._add_technology_relations(loaders[element])
         return loaders
 
     def _add_element(
@@ -143,21 +141,17 @@ class InputDataLoader:
         )
         return Path(paths.folder_of_element(set_name, element.name))
 
-    def _add_technology_relations(
-        self, loader: ElementDataLoader, model_schema: "ModelSchema"
-    ) -> None:
+    def _add_technology_relations(self, loader: ElementDataLoader) -> None:
         """Load the carriers, base technology and existing capacities."""
         data, name = loader.input_data, loader.element.name
         element_types = set(lineage(loader.element.type))
         reference_carrier = loader.extract_carriers("reference_carrier")
         data.reference_carrier[name] = reference_carrier
-        model_schema.set_technology_of_carrier(name, reference_carrier)
         if SetConversionTechnologies in element_types:
             input_carrier = loader.extract_carriers("input_carrier")
             output_carrier = loader.extract_carriers("output_carrier")
             data.input_carrier[name] = input_carrier
             data.output_carrier[name] = output_carrier
-            model_schema.set_technology_of_carrier(name, input_carrier + output_carrier)
             self.input_data_checks.check_carrier_configuration(
                 input_carrier=input_carrier,
                 output_carrier=output_carrier,
@@ -184,9 +178,11 @@ class InputDataLoader:
     ) -> None:
         """Load every input parameter after those it depends on."""
         energy_system_files = loaders[ENERGY_SYSTEM_ELEMENT].attribute_data_loader
-        model_schema.parameters_interpolation_off = (
-            energy_system_files.read_mapping_file("parameters_interpolation_off")
+        interpolation_off = energy_system_files.read_mapping_file(
+            "parameters_interpolation_off"
         )
+        if interpolation_off is not None:
+            data.interpolation_off = interpolation_off["parameter_name"]
         for parameter in GenericParameter.construction_order(
             list(model_schema.parameters)
         ):

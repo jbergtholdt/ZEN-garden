@@ -71,7 +71,23 @@ def test_unknown_elements(data):
         data.get_element("boiler", SetCarriers)
 
 
+def test_carriers_are_listed_once_in_the_order_of_the_technologies(data):
+    """The order defines the order of the carriers in the model."""
+    data.reference_carrier = {"boiler": ["heat"], "hydrogen": ["hydrogen"]}
+    data.input_carrier = {"boiler": ["natural_gas", "electricity"]}
+    data.output_carrier = {"boiler": ["heat", "carbon"]}
+
+    assert data.carriers == [
+        "heat",
+        "natural_gas",
+        "electricity",
+        "carbon",
+        "hydrogen",
+    ]
+
+
 def test_prepared_data_has_no_full_resolution_time_series(data):
+    data.network_topology = SimpleNamespace(set_nodes=["CH"])
     data.values[BOILER]["lifetime"] = 20
     data.values[BOILER]["capacity_existing"] = 5
     data.time_series[BOILER] = {"max_load": pd.Series([1.0]), "conversion_factor": None}

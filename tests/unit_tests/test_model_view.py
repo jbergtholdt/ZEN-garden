@@ -58,7 +58,6 @@ def _builder(**registries) -> ModelBuilder:
         "input_data": SimpleNamespace(time_steps="time_steps"),
         "horizon_state": None,
         "unit_converter": None,
-        "network_topology": None,
         "optimization_model": model,
         "years": [0],
     }

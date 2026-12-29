@@ -9,4 +9,4 @@ class SetCarriers(GenericDomainSet):
 
     @classmethod
     def get_data(cls, builder):
-        return builder.model_schema.set_carriers
+        return builder.input_data.carriers
