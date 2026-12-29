@@ -33,7 +33,6 @@ from zen_garden.utils.workflow_step import workflow_step
 
 if TYPE_CHECKING:
     from zen_garden.input.input_data import PreparedInputData
-    from zen_garden.input.scenario_dict import ScenarioDict
     from zen_garden.input.unit_converter import UnitConverter
     from zen_garden.model.horizon_state import HorizonState
     from zen_garden.model.schema import ModelSchema
@@ -63,7 +62,6 @@ class OptimizationStep:
         input_data: "PreparedInputData",
         horizon_state: "HorizonState",
         unit_converter: "UnitConverter",
-        scenario_dict: "ScenarioDict",
         time_steps: "TimeStepsDicts",
         optimized_time_steps: list[int],
         steps_horizon: dict[int, list[int]],
@@ -76,8 +74,6 @@ class OptimizationStep:
         Args:
             config (Config): Config object used to extract the analysis, system,
                 and solver dictionaries.
-            scenario_dict (dict): Dictionary defining the scenario, including
-                data such as resources, demand, etc.
             input_data_checks (InputDataChecks): Input data checks object to
                 verify the integrity of the input data.
 
@@ -87,7 +83,6 @@ class OptimizationStep:
         self.input_data = input_data
         self.horizon_state = horizon_state
         self.unit_converter = unit_converter
-        self.scenario_dict = scenario_dict
         self.time_steps = time_steps
 
         self.optimized_time_steps = optimized_time_steps
@@ -156,7 +151,7 @@ class OptimizationStep:
         scenario_name, subfolder, param_map = StringUtils.generate_folder_path(
             config=self.model_schema.config,
             scenario=scenario,
-            scenario_dict=self.scenario_dict,
+            scenario_dict=self.model_schema.scenario_dict,
             steps_horizon=steps_horizon_keys,
             step=step,
         )

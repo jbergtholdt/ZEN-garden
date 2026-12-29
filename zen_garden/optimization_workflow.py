@@ -7,17 +7,14 @@ technologies to the model and returns it. The class also includes a method to
 solve the optimization problem.
 """
 
-import copy
 import logging
 from pathlib import Path
 
 from zen_garden.input.attribute_data_loader import AttributeDataLoader
-from zen_garden.input.dataset_path_resolver import DatasetPathResolver
 from zen_garden.input.input_data import LoadedInputData
 from zen_garden.input.input_data_checks import InputDataChecks
 from zen_garden.input.input_data_loader import InputDataLoader
 from zen_garden.input.network_topology import NetworkTopology
-from zen_garden.input.scenario_dict import ScenarioDict
 from zen_garden.input.time_series_aggregation import TimeSeriesAggregation
 from zen_garden.input.unit_converter import UnitConverter
 from zen_garden.model.horizon_state import HorizonState
@@ -43,17 +40,11 @@ class OptimizationWorkflow:
 
     optimization_model: OptimizationModel
     service_container: ServiceContainer
-    dataset_path_resolver: DatasetPathResolver
-    scenario_dict: ScenarioDict
     loaded_input_data: LoadedInputData
     unit_converter: UnitConverter
     input_data_checks: InputDataChecks
 
-    def __init__(
-        self,
-        model_schema: ModelSchema,
-        init_scenario_dict: dict,
-    ):
+    def __init__(self, model_schema: ModelSchema):
         """Store the inputs for the optimization of the energy system.
 
         The constructor only records its arguments. Call :meth:`load_data` and
@@ -61,15 +52,12 @@ class OptimizationWorkflow:
         load the input data before running :meth:`run_steps`.
 
         Args:
-            model_schema (ModelSchema): Schema describing the optimization
-                problem, exposing the canonical configuration.
-            init_scenario_dict (dict): Dictionary defining the scenario, including
-                data such as resources, demand, etc.
+            model_schema (ModelSchema): Schema of the scenario, created with
+                :meth:`ModelSchema.create_for_scenario`. The workflow changes
+                it, so it cannot be used for a second workflow.
 
         """
-        # work on a private copy so the shared input schema is left untouched
-        self.model_schema = copy.deepcopy(model_schema)
-        self.init_scenario_dict = init_scenario_dict
+        self.model_schema = model_schema
         self.service_container = ServiceContainer("service_container")
 
     def load_data(self) -> None:
@@ -88,40 +76,21 @@ class OptimizationWorkflow:
         """Wire the service graph the rest of the workflow depends on.
 
         This is the composition root: it only constructs and registers services
-        (path resolver, scenario mapping, data loaders, network topology, ...).
+        (dataset checks, unit converter, network topology, ...).
         It does not read element data.
         """
 
-        # Register service: model_schema; instance: the workflow's private schema copy.
+        # Register service: model_schema; instance: the schema of the scenario.
         self.service_container.register("model_schema", self.model_schema)
 
         # Injected service: model_schema; explicit arguments: none.
-        # Register the resulting DatasetPathResolver as dataset_path_resolver.
-        self.dataset_path_resolver = self.service_container.build_and_register(
-            "dataset_path_resolver", DatasetPathResolver
+        # Register the resulting InputDataChecks as input_data_checks.
+        self.input_data_checks = self.service_container.build_and_register(
+            "input_data_checks", InputDataChecks
         )
-
-        # dict to update elements according to scenario
-        # WARNING: ScenarioDict::__init__ updates the config object!
-        # Hence, input_data_checks must be initialized after ScenarioDict
-        self.scenario_dict = ScenarioDict(
-            self.init_scenario_dict,
-            self.dataset_path_resolver,
-            self.model_schema,
-        )
-        # Register service: scenario_dict; instance: the initialized scenario mapping.
-        self.service_container.register("scenario_dict", self.scenario_dict)
-
-        # Input data checks are used to validate the dataset and to resolve the
-        # technology set (see _validate_dataset / _load_input_data). Created
-        # here because they depend on the deep-copied model schema and the
-        # dataset path resolver built above, and are injected into the loader.
-        self.input_data_checks = InputDataChecks(model_schema=self.model_schema)
-        self.input_data_checks.dataset_path_resolver = self.dataset_path_resolver
-        self.service_container.register("input_data_checks", self.input_data_checks)
 
         energy_system_folder_path = Path(
-            self.dataset_path_resolver.folder_of_set("energy_system")
+            self.model_schema.dataset_path_resolver.folder_of_set("energy_system")
         )
         self.unit_converter = UnitConverter(
             energy_system_folder_path, self.config.solver.rounding_decimal_points_units
@@ -146,14 +115,8 @@ class OptimizationWorkflow:
 
     def _load_input_data(self) -> None:
         """Load the input data of all elements and validate their units."""
-        # Derive config.system.set_technologies from the per-type subsets and
-        # fold nested subsets into their parents; InputDataLoader reads these.
-        # WARNING: this mutates the config object.
-        self.input_data_checks.resolve_technology_set()
-
-        # Injected services: network_topology, unit_converter,
-        # dataset_path_resolver, scenario_dict, input_data_checks; explicit
-        # arguments: none.
+        # Injected services: network_topology, unit_converter, input_data_checks;
+        # explicit arguments: none.
         self.loaded_input_data = self.service_container.build(InputDataLoader).load(
             self.model_schema
         )
@@ -234,8 +197,8 @@ class OptimizationWorkflow:
         # iterate through horizon steps
         for step in steps_horizon_keys:
             # Injected services: service_container, model_schema, input_data,
-            # horizon_state, unit_converter, scenario_dict, time_steps; explicit
-            # arguments: optimized_time_steps and steps_horizon.
+            # horizon_state, unit_converter, time_steps; explicit arguments:
+            # optimized_time_steps and steps_horizon.
             optimization_step = self.service_container.build(
                 OptimizationStep,
                 optimized_time_steps=optimized_time_steps,

@@ -33,7 +33,6 @@ if TYPE_CHECKING:
     from zen_garden.input.dataset_path_resolver import DatasetPathResolver
     from zen_garden.input.input_data_checks import InputDataChecks
     from zen_garden.input.network_topology import NetworkTopology
-    from zen_garden.input.scenario_dict import ScenarioDict
     from zen_garden.input.unit_converter import UnitConverter
     from zen_garden.model.schema import ModelSchema
 
@@ -52,26 +51,24 @@ class InputDataLoader:
         self,
         network_topology: "NetworkTopology",
         unit_converter: "UnitConverter",
-        dataset_path_resolver: "DatasetPathResolver",
-        scenario_dict: "ScenarioDict",
         input_data_checks: "InputDataChecks",
     ):
         """Store the services needed to read the input data."""
         self.network_topology = network_topology
         self.unit_converter = unit_converter
-        self.dataset_path_resolver = dataset_path_resolver
-        self.scenario_dict = scenario_dict
         self.input_data_checks = input_data_checks
 
     def load(self, model_schema: "ModelSchema") -> LoadedInputData:
         """Return the input data of all elements in the configuration.
 
+        The schema must be the one of a scenario, see
+        :meth:`~zen_garden.model.schema.ModelSchema.create_for_scenario`.
         The carriers follow from the technologies, so this also sets the carriers
         of the model schema.
         """
         data = LoadedInputData()
         loaders = self._add_elements(model_schema, data)
-        self.scenario_dict.check_if_all_elements_in_model(data)
+        model_schema.scenario_dict.check_if_all_elements_in_model(data)
         self._load_parameters(model_schema, data, loaders)
         finalize_input_data(data, model_schema.config.system)
         return data
@@ -121,22 +118,21 @@ class InputDataLoader:
         """Add one element to the data and return its loader."""
         logging.info(f"Initializing {type_name(element.type)} {element.name}...")
         data.add_element(element)
-        folder_path = self._folder_of(element)
+        folder_path = self._folder_of(element, model_schema.dataset_path_resolver)
         return ElementDataLoader(
             element=element,
             input_data=data,
             model_schema=model_schema,
             network_topology=self.network_topology,
             unit_converter=self.unit_converter,
-            scenario_dict=self.scenario_dict,
             input_data_checks=self.input_data_checks,
             folder_path=folder_path,
             attribute_data_loader=AttributeDataLoader(folder_path),
         )
 
-    def _folder_of(self, element: ElementId) -> Path:
+    @staticmethod
+    def _folder_of(element: ElementId, paths: "DatasetPathResolver") -> Path:
         """Return the input folder of an element."""
-        paths = self.dataset_path_resolver
         if element.type == ENERGY_SYSTEM:
             return Path(paths.folder_of_set(ENERGY_SYSTEM))
         set_name = next(

@@ -84,6 +84,7 @@ the ``ModelSchema``; see :ref:`adding_elements.structure`.
            +sets parameters variables expressions constraints
            +add_set() add_parameter() add_variable()
            +add_expression() add_constraint()
+           +create_for_scenario(scenario)
        }
        class ComponentRegistry {
            +add(kind, component, owner)
@@ -126,7 +127,8 @@ read, and whether a component is built if no such element is configured.
    title: Data Flow
    ---
    flowchart LR
-       schema[ModelSchema] --> loader[InputDataLoader]
+       base[ModelSchema] -->|create_for_scenario| schema[ModelSchema of a scenario]
+       schema --> loader[InputDataLoader]
        files[(Input files)] --> loader
        loader -->|load| loaded[LoadedInputData]
        loaded -->|TimeSeriesAggregation.aggregate| prepared[PreparedInputData]
@@ -135,7 +137,9 @@ read, and whether a component is built if no such element is configured.
        state --> step
        step -->|after each step of a rolling horizon| state
 
-The input data flows in one direction. ``InputDataLoader`` reads the folder of
+The input data flows in one direction. ``ModelSchema.create_for_scenario`` returns
+a copy of the schema that has the settings and the technologies of one scenario, so
+scenarios do not affect each other. ``InputDataLoader`` reads the folder of
 every element with one ``ElementDataLoader``. ``LoadedInputData`` has the
 parameters as read from the dataset, with time series in full resolution. The time series
 aggregation turns it into ``PreparedInputData``, from which every step builds its

@@ -1,10 +1,16 @@
 """Configuration-only blueprint for a ZEN-garden optimization model."""
 
+from __future__ import annotations
+
+import copy
 from typing import Any
 
 import numpy as np
 
 from zen_garden.config import Config
+from zen_garden.input.dataset_path_resolver import DatasetPathResolver
+from zen_garden.input.input_data_checks import InputDataChecks
+from zen_garden.input.scenario_dict import ScenarioDict
 from zen_garden.model.component.constraint.constraint import GenericConstraint
 from zen_garden.model.component.expression.expression import GenericExpression
 from zen_garden.model.component.parameter.parameter import GenericParameter
@@ -29,7 +35,21 @@ class ModelSchema:
     system if the first index is not a set of elements. A parameter of a type is
     also a parameter of its subtypes: one that belongs to ``SetTechnologies`` is
     read for every conversion, storage and transport technology.
+
+    One schema describes all scenarios. :meth:`create_for_scenario` returns the
+    schema of a single scenario, from which its model is built.
+
+    Attributes:
+        config: The configuration.
+        components: The components and the element type each belongs to.
+        dataset_path_resolver: The folders of the dataset. Only set in the
+            schema of a scenario.
+        scenario_dict: The changes the scenario makes to the input data. Only
+            set in the schema of a scenario.
     """
+
+    dataset_path_resolver: DatasetPathResolver
+    scenario_dict: ScenarioDict
 
     @workflow_step(order=2, phase="Setup", label="Build model schema (blueprint only)")
     def __init__(self, config: Config):
@@ -41,6 +61,28 @@ class ModelSchema:
         self.set_carriers: list[str] = []
         self._set_hours_all_years: list[int] | None = None
         self._set_years: list[int] | None = None
+
+    def create_for_scenario(self, scenario: dict[str, Any]) -> ModelSchema:
+        """Return a copy of this schema with the settings of a scenario.
+
+        The configuration of the copy has the ``system``, ``analysis`` and
+        ``solver`` settings of the scenario and the complete list of technologies.
+        This schema is not changed.
+
+        Args:
+            scenario: The scenario from the scenarios file, or an empty
+                dictionary without a scenario analysis.
+        """
+        schema = copy.deepcopy(self)
+        # The folders are those of the configuration without the scenario: they
+        # are needed to apply the scenario to all elements of a set.
+        schema.dataset_path_resolver = DatasetPathResolver(schema)
+        # this also changes the configuration of the copy
+        schema.scenario_dict = ScenarioDict(
+            scenario, schema.dataset_path_resolver, schema
+        )
+        InputDataChecks(schema).resolve_technology_set()
+        return schema
 
     @property
     def sets(self) -> tuple[type[GenericDomainSet] | type[GenericRelationSet], ...]:

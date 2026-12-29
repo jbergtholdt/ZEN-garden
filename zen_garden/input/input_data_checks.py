@@ -1,8 +1,11 @@
 import logging
 import os
 import warnings
+from typing import TYPE_CHECKING
 
-from zen_garden.input.dataset_path_resolver import DatasetPathResolver
+if TYPE_CHECKING:
+    from zen_garden.input.dataset_path_resolver import DatasetPathResolver
+    from zen_garden.model.schema import ModelSchema
 
 logger = logging.getLogger(__name__)
 
@@ -14,16 +17,18 @@ class InputDataChecks:
     element definitions, etc.) is defined correctly.
     """
 
-    dataset_path_resolver: "DatasetPathResolver | None" = None
-
-    def __init__(self, model_schema):
+    def __init__(self, model_schema: "ModelSchema"):
         """Initialize the class.
 
         Args:
-            model_schema: model schema exposing the canonical configuration used
-                to extract the analysis, system and solver dictionaries
+            model_schema: model schema of a scenario, exposing the canonical
+                configuration and the folders of the dataset
         """
         self.model_schema = model_schema
+
+    @property
+    def dataset_path_resolver(self) -> "DatasetPathResolver":
+        return self.model_schema.dataset_path_resolver
 
     @property
     def config(self):
@@ -101,11 +106,9 @@ class InputDataChecks:
         nested subsets into their parent set. Both are needed by ``InputDataLoader``
         and downstream code but are not authored in the config.
 
-        WARNING: this mutates the config object.
+        This changes the config, so it is only called on the copy that
+        :meth:`~zen_garden.model.schema.ModelSchema.create_for_scenario` makes.
         """
-        assert (
-            self.config is not None and self.dataset_path_resolver is not None
-        ), "Config and dataset path resolver must be set before calling this method"
         # TODO works for two levels of subsets, but not for more
         self.config.system.set_technologies = []
         for set_name, subsets in self.config.analysis.subsets[
@@ -152,7 +155,6 @@ class InputDataChecks:
         """Checks the existing carrier data and only regards those carriers for
         which folders exist.
         """
-        assert self.dataset_path_resolver is not None
         # check if carriers exist
         for carrier in carriers:
             if carrier not in self.dataset_path_resolver.elements_of_set(
@@ -169,7 +171,6 @@ class InputDataChecks:
 
     def _has_attribute_file(self, set_name: str, element: str) -> bool:
         """Return whether an element has a supported attributes file."""
-        assert self.dataset_path_resolver is not None
         paths = self.dataset_path_resolver.paths_of_element(set_name, element)
         return any(filename in paths for filename in ATTRIBUTE_FILENAMES)
 

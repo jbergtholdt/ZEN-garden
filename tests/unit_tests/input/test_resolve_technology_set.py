@@ -1,10 +1,7 @@
-from types import SimpleNamespace
-
 import pytest
 
+from zen_garden import ModelSchema
 from zen_garden.config import Config
-from zen_garden.input.dataset_path_resolver import DatasetPathResolver
-from zen_garden.input.input_data_checks import InputDataChecks
 
 
 @pytest.mark.parametrize("retrofitting", [[], ["ccs"], ["ccs", "hydrogen_ready"]])
@@ -34,13 +31,10 @@ def test_each_technology_is_listed_once(tmp_path, retrofitting):
         for name in names:
             (folders[set_name] / name).mkdir()
             (folders[set_name] / name / "attributes.yaml").touch()
-    model_schema = SimpleNamespace(config=config)
-    checks = InputDataChecks(model_schema)
-    checks.dataset_path_resolver = DatasetPathResolver(model_schema)
 
-    checks.resolve_technology_set()
+    system = ModelSchema(config).create_for_scenario({}).config.system
 
     conversion = ["boiler", *retrofitting]
-    assert config.system.set_conversion_technologies == conversion
-    assert config.system.set_retrofitting_technologies == retrofitting
-    assert config.system.set_technologies == [*conversion, "pipeline", "storage"]
+    assert system.set_conversion_technologies == conversion
+    assert system.set_retrofitting_technologies == retrofitting
+    assert system.set_technologies == [*conversion, "pipeline", "storage"]

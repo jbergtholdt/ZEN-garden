@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from zen_garden.input.input_data import ElementId, LoadedInputData
     from zen_garden.input.input_data_checks import InputDataChecks
     from zen_garden.input.network_topology import NetworkTopology
-    from zen_garden.input.scenario_dict import ScenarioDict
     from zen_garden.input.unit_converter import UnitConverter
     from zen_garden.model.schema import ModelSchema
 
@@ -90,7 +89,6 @@ class ElementDataLoader:
         model_schema: "ModelSchema",
         network_topology: "NetworkTopology",
         unit_converter: "UnitConverter",
-        scenario_dict: "ScenarioDict",
         input_data_checks: "InputDataChecks",
         folder_path: Path,
         attribute_data_loader: "AttributeDataLoader",
@@ -106,7 +104,7 @@ class ElementDataLoader:
         self.model_schema = model_schema
         self.network_topology = network_topology
         self.unit_converter = unit_converter
-        self.scenario_dict = scenario_dict
+        self.scenario_dict = model_schema.scenario_dict
         self.input_data_checks = input_data_checks
         self.input_data = input_data
         # extract folder path
